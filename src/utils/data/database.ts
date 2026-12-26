@@ -2,7 +2,7 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
 import type { IRedaction, ULID } from '../../models/redaction';
 import { Idb } from '../../models/redaction';
 
-interface ExtensionDbSchema extends DBSchema {
+interface IExtensionDbSchema extends DBSchema {
 	redactions: {
 		key: ULID;
 		value: IRedaction;
@@ -10,11 +10,11 @@ interface ExtensionDbSchema extends DBSchema {
 	};
 }
 
-type ExtensionDb = IDBPDatabase<ExtensionDbSchema>;
+type ExtensionDb = IDBPDatabase<IExtensionDbSchema>;
 
 function openExtensionDb(): Promise<ExtensionDb> {
-	return openDB<ExtensionDbSchema>(Idb.DbName, 1, {
-		upgrade(db: IDBPDatabase<ExtensionDbSchema>) {
+	return openDB<IExtensionDbSchema>(Idb.DbName, 1, {
+		upgrade(db: IDBPDatabase<IExtensionDbSchema>) {
 			const store = db.createObjectStore(Idb.DbObjectStoreName, {
 				keyPath: 'id',
 				autoIncrement: false,
