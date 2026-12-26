@@ -20,26 +20,29 @@ do not have the right to relicense, and do not add dependencies under GPL-incomp
    git remote add upstream git@github.com:anon-legion/ai-shield.git
    ```
 
-3. Install dependencies (this project uses **Bun**, not npm):
+3. Install [mise](https://mise.jdx.dev/getting-started.html), then the toolchain and
+   dependencies. mise provides the Bun and Node versions pinned in `mise.toml`:
 
    ```bash
-   bun install
+   mise install
+   mise run install
    ```
 
-   The `postinstall` script runs `wxt prepare`, which generates `.wxt/`. Nothing typechecks
-   without it.
+   This uses **Bun**, not npm. The `postinstall` script runs `wxt prepare`, which generates
+   `.wxt/`. Nothing typechecks without it.
 
 ## Branch model
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Released code. Maintainers only. |
 | `dev` | Integration branch. **The only branch contributors open PRs against.** |
+| `staging` | Release candidate under user acceptance testing (UAT). Maintainers only. |
+| `main` | Released code. A merge here submits to the stores. Maintainers only. |
 | `<type>/<name>` | Your work. |
 
-`main` and `dev` in your fork are **mirrors of upstream**. Never commit to them directly, and
-never open a PR against `main` — that branch is updated only by maintainers via a release PR
-from `dev`.
+These branches in your fork are **mirrors of upstream**. Never commit to them directly, and never
+open a PR against `staging` or `main` — those are updated only by promotion (see
+[Releases and promotion](#releases-and-promotion)).
 
 ## Staying in sync
 
@@ -62,8 +65,6 @@ git switch dev
 git reset --hard upstream/dev
 ```
 
-Repeat the same steps for `main` when you need it current.
-
 ## Branch naming
 
 Branches are named `<type>/<short-kebab-name>`:
@@ -76,6 +77,7 @@ Branches are named `<type>/<short-kebab-name>`:
 | `docs` | Documentation only |
 | `refactor` | Behaviour-preserving restructuring |
 | `test` | Tests only |
+| `ci` | GitHub Actions and other CI configuration |
 
 Examples: `feat/filter-whitelist`, `fix/redaction-collision`, `chore/update-deps`.
 
@@ -142,17 +144,42 @@ agent/test/update-unit-tests
 Run these in order, from the repository root:
 
 ```bash
-bunx biome check --write .              # lint + format + organize imports
-bun run check                           # typecheck (svelte-check, NOT tsc)
-bun run build                           # production build
-bunx fallow@2 audit --base dev          # dead code, complexity, duplication
+mise run fmt         # auto-fix lint issues, format, organize imports
+mise run lint        # what CI enforces: lint, format, import order
+mise run typecheck   # svelte-check, NOT tsc
+mise run test        # unit tests
+mise run build       # Chrome and Firefox builds, Mozilla's add-on linter
+mise run audit       # known vulnerabilities in dependencies
+mise run fallow      # dead code, complexity, duplication
 ```
 
-CI runs the same checks on every PR and will block a merge if any of them fail. If you changed
+CI runs the same tasks on every PR and will block a merge if any of them fail. If you changed
 entrypoints or `wxt.config.ts`, run `bunx wxt prepare` first.
 
-Never run `biome` with `--write` in CI, and do not hand-edit the generated `.wxt/`, `.output/`,
-or `public/icon/` directories.
+Do not hand-edit the generated `.wxt/`, `.output/`, or `public/icon/` directories.
+
+## Code style
+
+[Biome](https://biomejs.dev) enforces the style in `biome.json`: its recommended rules plus the
+conventions of this codebase. `mise run lint` fails on any violation. The ones to know:
+
+- Tabs, single quotes, sorted imports.
+- Interfaces start with `I` (`IRedaction`); type aliases do not.
+- Files are `camelCase.ts`, Svelte components `PascalCase.svelte`.
+- Named exports only. WXT entrypoints and config files are the exception.
+- `as const` objects, not `enum`. No `!` assertions, nested ternaries or barrel files.
+- `console.error` is allowed, other `console` calls are not.
+
+Install the Biome editor extension (VS Code: `biomejs.biome`) and enable format on save.
+
+## Dependencies
+
+- `bun install` ignores npm versions younger than 7 days (`bunfig.toml`) and runs no dependency
+  install scripts (`trustedDependencies` in `package.json`). Do not loosen either without saying
+  why in the PR.
+- If `mise run audit` fails, try `bun audit fix`. If no compatible fix exists and the problem does
+  not affect us, ignore that one advisory in `mise.toml` with the reason next to it.
+- Pin GitHub Actions to a full commit SHA with the version in a comment.
 
 ## AI-assisted contributions
 
@@ -192,6 +219,30 @@ Project-specific rules that agents themselves must follow are in [AGENTS.md](AGE
 - At least one maintainer approval is required.
 - CI must be green.
 - Feature branches are squash-merged into `dev`.
-- Promotion from `dev` to `main` is done by maintainers via a release PR.
+
+## Releases and promotion
+
+```text
+dev ──PR──▶ staging (UAT) ──PR──▶ main (submitted to the stores)
+```
+
+Maintainers only:
+
+1. **Bump `version` in `package.json`** through a normal PR to `dev`. The stores reject a version
+   they have already seen, so CI blocks a promotion whose version is not higher than `main`'s.
+2. **`dev` → `staging`.** On merge, CI builds the store zips and checks the store credentials with
+   a dry run. Download the `extension` artifact from the Release workflow run and go through the
+   UAT checklist in the PR template, in both browsers.
+3. **`staging` → `main`,** once UAT passes. On merge, CI **submits to the Chrome Web Store and
+   Firefox Add-ons for public review**, then tags `v<version>` and creates a GitHub release.
+
+Rules:
+
+- Merge promotion PRs with **"Create a merge commit"**, never squash or rebase, so later
+  promotions do not conflict.
+- `staging` accepts PRs only from `dev`, and `main` only from `staging`. Fixes found in UAT go
+  through `dev` like any other change.
+- If one store fails, fix the cause (often an earlier version still in review) and use **Re-run
+  failed jobs**. "Re-run all jobs" would submit again to the store that succeeded.
 
 Be patient and be civil. Reviewers are volunteers.

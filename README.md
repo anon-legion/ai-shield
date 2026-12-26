@@ -113,7 +113,8 @@ It cannot:
 
 ## Build from source
 
-Requirements: [Bun](https://bun.sh) 1.4.2 and Node.js 25.1.0 (Linux, macOS or Windows).
+Requirements: [Bun](https://bun.sh) 1.5.0 and Node.js 26.15.1 (Linux, macOS or Windows).
+[mise](https://mise.jdx.dev) installs both from `mise.toml`: run `mise install`.
 
 ```bash
 bun install --frozen-lockfile   # also runs `wxt prepare`
@@ -130,7 +131,10 @@ The unpacked Firefox build is in `.output/firefox-mv2/`, Chrome in `.output/chro
 ## Contributing
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first — it covers the
-fork-and-branch workflow, branch naming, and the project's policy on AI-assisted work.
+fork-and-branch workflow, branch naming, code style, releases, and the project's policy on
+AI-assisted work.
+
+Found a security problem? Report it privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 

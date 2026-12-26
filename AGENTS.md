@@ -1,26 +1,30 @@
 # AGENTS.md
 
 Browser extension: WXT + Svelte 5 + Tailwind 4. Package manager: Bun. Lint/format: Biome.
+Bun and Node versions are pinned in `mise.toml`; CI runs the `mise run <task>` tasks defined there.
 
 ## Commands
 
-- `bun install` — runs `wxt prepare` via postinstall (generates `.wxt/`).
+- `mise run install` — `bun install --frozen-lockfile`; runs `wxt prepare` via postinstall (generates `.wxt/`).
 - `bun run dev` / `bun run dev:firefox` — dev build, watch.
-- `bun run build` / `bun run build:firefox` — production build to `.output/`.
-- `bun run zip` / `bun run zip:firefox` — packaged extension zip.
-- `bun run check` — typecheck via `svelte-check` (NOT `tsc`).
-- `bunx biome check --write` — lint + format + organize imports.
+- `mise run build` — production build for both browsers to `.output/`, plus Mozilla's add-on linter.
+- `mise run package` — store zips for both browsers.
+- `mise run typecheck` — `svelte-check` (NOT `tsc`).
+- `mise run test` — unit tests (`bun test`).
+- `mise run fmt` / `mise run lint` — Biome with / without auto-fix.
+- `mise run audit` — known vulnerabilities in dependencies.
 - `bunx wxt prepare` — regenerate `.wxt/` (types, tsconfig, manifest types). Re-run after changing entrypoints, `wxt.config.ts`, or pulling.
 
 ## Critical order
 
-1. `bun install` (postinstall generates `.wxt/`).
+1. `mise run install` (postinstall generates `.wxt/`).
 2. `bunx wxt prepare` if entrypoints/manifest config changed.
-3. `bunx biome check --write`.
-4. `bun run check`.
-5. `bun run build`.
+3. `mise run fmt`.
+4. `mise run typecheck`.
+5. `mise run test`.
+6. `mise run build`.
 
-Root `tsconfig.json` extends `.wxt/tsconfig.json` (generated, gitignored). `bun run check` fails if `.wxt/` missing — run `wxt prepare` first.
+Root `tsconfig.json` extends `.wxt/tsconfig.json` (generated, gitignored). `mise run typecheck` fails if `.wxt/` missing — run `wxt prepare` first.
 
 ## Architecture
 
@@ -39,7 +43,8 @@ Root `tsconfig.json` extends `.wxt/tsconfig.json` (generated, gitignored). `bun 
 
 - Svelte 5: use runes (`$state`, `$derived`, etc.) and `mount()` from `svelte`. Don't use legacy `new SvelteComponent` / `export let` props.
 - Tailwind v4: configured via `@tailwindcss/vite` plugin + `@import "tailwindcss"` in `src/assets/tailwind.css`. No `tailwind.config` file by design.
-- Biome: tabs for indent, single quotes, organize imports on. Formatter normalizes — run `biome format`/`check --write`, don't hand-argue style.
+- Biome enforces the style in `biome.json` (summary: `CONTRIBUTING.md`, "Code style"). Run `mise run fmt`, don't hand-argue style and don't disable rules to get a pass.
+- Never weaken a supply-chain guard to get a pass: `minimumReleaseAge`, `trustedDependencies`, audit ignores, SHA-pinned actions. Ask first.
 - Don't add new dependencies for storage/messaging/icon tooling — `idb`, `@webext-core/proxy-service`, `@wxt-dev/auto-icons` already cover it.
 
 ## Governance
@@ -51,11 +56,11 @@ versions of the same rules are in `CONTRIBUTING.md`.
 
 - Check `git branch --show-current` **before making any edit**.
 - Work only on branches matching `agent/<type>/<name>` — e.g. `agent/feat/filter-pdf`,
-  `agent/chore/update-unit-tests`. Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`.
-- If the current branch is `main`, `dev`, or lacks the `agent/` prefix: **stop and ask.** Do not
+  `agent/chore/update-unit-tests`. Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`.
+- If the current branch is `main`, `staging`, `dev`, or lacks the `agent/` prefix: **stop and ask.** Do not
   create the branch yourself and do not proceed.
-- Never commit to `main` or `dev`. Never push to the `upstream` remote. Never force-push a
-  shared branch.
+- Never commit to `main`, `staging` or `dev`. A merge to `main` submits to the public stores.
+- Never push to the `upstream` remote. Never force-push a shared branch.
 - Rebase onto the **local `dev`** branch, never onto `upstream/dev` directly. If local `dev` is
   behind, fast-forward it first, then rebase the feature branch onto `dev`. Never merge `dev`
   into a feature branch.
@@ -79,10 +84,13 @@ versions of the same rules are in `CONTRIBUTING.md`.
 Run, in order, and report real results — including failures:
 
 ```bash
-bunx biome check --write .
-bun run check
-bun run build
-bunx fallow@2 audit --base dev
+mise run fmt
+mise run lint
+mise run typecheck
+mise run test
+mise run build
+mise run audit
+mise run fallow
 ```
 
 ### Licensing
