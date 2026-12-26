@@ -14,7 +14,7 @@ function matchPlaceholders(
 ): { alias: string; start: number; end: number }[] {
 	// matchAll iterates a clone, so the shared regex keeps no lastIndex state
 	return [...text.matchAll(regexPlaceholder)].map((match) => ({
-		alias: match[1],
+		alias: match[1] ?? '', // the capture group always matches; for the type only
 		start: match.index,
 		end: match.index + match[0].length,
 	}));

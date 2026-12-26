@@ -61,7 +61,7 @@ describe('matchPlaceholders', () => {
 		const [placeholder] = matchPlaceholders(text);
 
 		expect(placeholder).toEqual({ alias: VALID_ULID, start: 5, end: 33 });
-		expect(text.slice(placeholder.start, placeholder.end)).toBe(
+		expect(text.slice(placeholder?.start, placeholder?.end)).toBe(
 			`[${VALID_ULID}]`,
 		);
 	});
