@@ -4,10 +4,5 @@
 		"wxt.config.ts",
 		"tests/**/*.test.ts"
 	],
-	"ignoreDependencies": [
-		"@wxt-dev/module-svelte",
-		"@wxt-dev/auto-icons",
-		"@tsconfig/svelte",
-		"tslib"
-	]
+	"ignoreDependencies": ["@tsconfig/svelte", "addons-linter", "tslib"]
 }

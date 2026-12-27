@@ -1,2 +1,2 @@
 [pre-start]
-deps = "bun install"
+deps = "mise run install"

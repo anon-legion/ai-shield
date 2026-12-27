@@ -30,4 +30,5 @@ Uninstalling the extension deletes this data.
 
 ## Contact
 
-Questions: open an issue on this project's repository.
+Questions: open an issue on this project's repository. Security problems: report them privately,
+see [SECURITY.md](SECURITY.md).
