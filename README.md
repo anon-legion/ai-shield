@@ -57,11 +57,10 @@ The extension does nothing on any other site.
 
 ## How to use
 
-1. **Install.** Build from source (below), then load the unpacked build:
-   - Chrome: `chrome://extensions` → enable *Developer mode* → *Load unpacked* →
-     `.output/chrome-mv3/`
-   - Firefox: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* →
-     `.output/firefox-mv2/manifest.json`
+1. **Install** from the
+   [Chrome Web Store](https://chromewebstore.google.com/detail/ai-shield/mmcdeglmohllnhahcbhkadglngjjcidl)
+   or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ai-shield/). To run your
+   own build instead, see [Build from source](#build-from-source).
 2. **Open the side panel** by clicking the AI Shield toolbar icon.
 3. **Paste as usual** on a supported site. Sensitive values arrive in the chatbox as
    highlighted placeholders; the side panel's *Prompt* section shows the original text.
@@ -122,11 +121,20 @@ bun run zip:firefox             # Firefox: .output/ai-shield-<version>-firefox.z
 bun run zip                     # Chrome:  .output/ai-shield-<version>-chrome.zip
 ```
 
-The unpacked Firefox build is in `.output/firefox-mv2/`, Chrome in `.output/chrome-mv3/`.
+The unpacked Firefox build is in `.output/firefox-mv2/`, Chrome in `.output/chrome-mv3/`. To
+try one without the store:
+
+- Chrome: `chrome://extensions` → enable *Developer mode* → *Load unpacked* →
+  `.output/chrome-mv3/`
+- Firefox: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* →
+  `.output/firefox-mv2/manifest.json`
 
 ## Recommended IDE Setup
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+[VS Code](https://code.visualstudio.com/) with the
+[Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode) and
+[Biome](https://marketplace.visualstudio.com/items?itemName=biomejs.biome) extensions. VS Code
+offers both when you open the project.
 
 ## Contributing
 
