@@ -9,8 +9,10 @@ On the supported AI chat sites (ChatGPT, Claude, Gemini, Grok, Copilot, DeepSeek
 Mistral), AI Shield reads:
 
 - text you paste, to replace sensitive values (matched by your filters) with placeholders;
-- text you copy or cut, to put the original values back;
-- the text of the focused input, to show the unredacted prompt in the side panel.
+- the clipboard after you copy or cut, or after the site itself writes to it (its "copy"
+  buttons), to put the original values back;
+- the text of the focused input, to show the unredacted prompt in the side panel;
+- text you select, when you choose Redact or Whitelist from the right-click menu.
 
 ## What it stores
 

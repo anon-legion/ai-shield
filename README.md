@@ -10,8 +10,8 @@ value it recognises for a placeholder such as `[01JX3M8Q2V7K4T9B6N5C0D1EFG]` bef
 sees it. The AI only ever receives the placeholder. When you copy text back out of the
 conversation, placeholders in the clipboard are swapped back to the original values.
 
-The same value always gets the same placeholder, so the AI can still tell "this is the same
-person/account as before" without knowing who or what it is.
+Within a conversation, the same value gets the same placeholder, so the AI can still tell "this
+is the same person/account as before" without knowing who or what it is.
 
 ## Supported sites
 
@@ -131,10 +131,29 @@ try one without the store:
 
 ## Recommended IDE Setup
 
+### VS Code
+
 [VS Code](https://code.visualstudio.com/) with the
 [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode) and
 [Biome](https://marketplace.visualstudio.com/items?itemName=biomejs.biome) extensions. VS Code
 offers both when you open the project.
+
+### Neovim
+
+[Neovim](https://neovim.io) with [LazyVim](https://www.lazyvim.org). Enable these extras with
+`:LazyExtras`; they install the language servers for you:
+
+| Extra | What it adds |
+| --- | --- |
+| [`lang.svelte`](https://www.lazyvim.org/extras/lang/svelte) | Svelte and TypeScript (`svelte-language-server`, `vtsls`) |
+| [`lang.typescript.biome`](https://www.lazyvim.org/extras/lang/typescript/biome) | Biome diagnostics, and formatting on save |
+| [`lang.tailwind`](https://www.lazyvim.org/extras/lang/tailwind) | Tailwind class completion |
+| `lang.json`, `lang.toml`, `lang.markdown` | Config files and docs |
+
+Without LazyVim, the plugins that matter are
+[nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) (servers `svelte`, `vtsls`, `biome`,
+`tailwindcss`), [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) and
+[conform.nvim](https://github.com/stevearc/conform.nvim) (formatter `biome-check`).
 
 ## Contributing
 

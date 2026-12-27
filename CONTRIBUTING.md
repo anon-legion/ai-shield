@@ -98,7 +98,8 @@ agent/test/update-unit-tests
    git switch -c feat/my-change
    ```
 
-2. **Do the work.** Commit in logical units with clear messages.
+2. **Do the work.** `bun run dev` (Chrome) or `bun run dev:firefox` opens a browser with the
+   extension loaded and reloads it as you edit. Commit in logical units with clear messages.
 
 3. **Update your local `dev`, then rebase onto it.** Always rebase onto your local `dev`, not
    onto `upstream/dev` directly — which is why `dev` must be kept identical to upstream. If it
@@ -170,7 +171,8 @@ conventions of this codebase. `mise run lint` fails on any violation. The ones t
 - `as const` objects, not `enum`. No `!` assertions, nested ternaries or barrel files.
 - `console.error` is allowed, other `console` calls are not.
 
-Install the Biome editor extension (VS Code: `biomejs.biome`) and enable format on save.
+Set up Biome in your editor and format on save, see
+[Recommended IDE Setup](README.md#recommended-ide-setup) for VS Code and Neovim.
 
 ## Dependencies
 
