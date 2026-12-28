@@ -10,8 +10,8 @@ value it recognises for a placeholder such as `[01JX3M8Q2V7K4T9B6N5C0D1EFG]` bef
 sees it. The AI only ever receives the placeholder. When you copy text back out of the
 conversation, placeholders in the clipboard are swapped back to the original values.
 
-The same value always gets the same placeholder, so the AI can still tell "this is the same
-person/account as before" without knowing who or what it is.
+Within a conversation, the same value gets the same placeholder, so the AI can still tell "this
+is the same person/account as before" without knowing who or what it is.
 
 ## Supported sites
 
@@ -57,11 +57,10 @@ The extension does nothing on any other site.
 
 ## How to use
 
-1. **Install.** Build from source (below), then load the unpacked build:
-   - Chrome: `chrome://extensions` → enable *Developer mode* → *Load unpacked* →
-     `.output/chrome-mv3/`
-   - Firefox: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* →
-     `.output/firefox-mv2/manifest.json`
+1. **Install** from the
+   [Chrome Web Store](https://chromewebstore.google.com/detail/ai-shield/mmcdeglmohllnhahcbhkadglngjjcidl)
+   or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ai-shield/). To run your
+   own build instead, see [Build from source](#build-from-source).
 2. **Open the side panel** by clicking the AI Shield toolbar icon.
 3. **Paste as usual** on a supported site. Sensitive values arrive in the chatbox as
    highlighted placeholders; the side panel's *Prompt* section shows the original text.
@@ -122,11 +121,39 @@ bun run zip:firefox             # Firefox: .output/ai-shield-<version>-firefox.z
 bun run zip                     # Chrome:  .output/ai-shield-<version>-chrome.zip
 ```
 
-The unpacked Firefox build is in `.output/firefox-mv2/`, Chrome in `.output/chrome-mv3/`.
+The unpacked Firefox build is in `.output/firefox-mv2/`, Chrome in `.output/chrome-mv3/`. To
+try one without the store:
+
+- Chrome: `chrome://extensions` → enable *Developer mode* → *Load unpacked* →
+  `.output/chrome-mv3/`
+- Firefox: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* →
+  `.output/firefox-mv2/manifest.json`
 
 ## Recommended IDE Setup
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+### VS Code
+
+[VS Code](https://code.visualstudio.com/) with the
+[Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode) and
+[Biome](https://marketplace.visualstudio.com/items?itemName=biomejs.biome) extensions. VS Code
+offers both when you open the project.
+
+### Neovim
+
+[Neovim](https://neovim.io) with [LazyVim](https://www.lazyvim.org). Enable these extras with
+`:LazyExtras`; they install the language servers for you:
+
+| Extra | What it adds |
+| --- | --- |
+| [`lang.svelte`](https://www.lazyvim.org/extras/lang/svelte) | Svelte and TypeScript (`svelte-language-server`, `vtsls`) |
+| [`lang.typescript.biome`](https://www.lazyvim.org/extras/lang/typescript/biome) | Biome diagnostics, and formatting on save |
+| [`lang.tailwind`](https://www.lazyvim.org/extras/lang/tailwind) | Tailwind class completion |
+| `lang.json`, `lang.toml`, `lang.markdown` | Config files and docs |
+
+Without LazyVim, the plugins that matter are
+[nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) (servers `svelte`, `vtsls`, `biome`,
+`tailwindcss`), [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) and
+[conform.nvim](https://github.com/stevearc/conform.nvim) (formatter `biome-check`).
 
 ## Contributing
 

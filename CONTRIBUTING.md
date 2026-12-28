@@ -98,7 +98,8 @@ agent/test/update-unit-tests
    git switch -c feat/my-change
    ```
 
-2. **Do the work.** Commit in logical units with clear messages.
+2. **Do the work.** `bun run dev` (Chrome) or `bun run dev:firefox` opens a browser with the
+   extension loaded and reloads it as you edit. Commit in logical units with clear messages.
 
 3. **Update your local `dev`, then rebase onto it.** Always rebase onto your local `dev`, not
    onto `upstream/dev` directly — which is why `dev` must be kept identical to upstream. If it
@@ -156,7 +157,7 @@ mise run fallow      # dead code, complexity, duplication
 CI runs the same tasks on every PR and will block a merge if any of them fail. If you changed
 entrypoints or `wxt.config.ts`, run `bunx wxt prepare` first.
 
-Do not hand-edit the generated `.wxt/`, `.output/`, or `public/icon/` directories.
+Do not hand-edit the generated `.wxt/` and `.output/` directories.
 
 ## Code style
 
@@ -170,7 +171,8 @@ conventions of this codebase. `mise run lint` fails on any violation. The ones t
 - `as const` objects, not `enum`. No `!` assertions, nested ternaries or barrel files.
 - `console.error` is allowed, other `console` calls are not.
 
-Install the Biome editor extension (VS Code: `biomejs.biome`) and enable format on save.
+Set up Biome in your editor and format on save, see
+[Recommended IDE Setup](README.md#recommended-ide-setup) for VS Code and Neovim.
 
 ## Dependencies
 
@@ -216,9 +218,13 @@ Project-specific rules that agents themselves must follow are in [AGENTS.md](AGE
 
 ## Review and merge
 
-- At least one maintainer approval is required.
-- CI must be green.
+- A maintainer reviews and merges every PR. GitHub does not require a formal approval, because the
+  project has one maintainer and nobody can approve their own PR.
+- CI must be green, and CodeQL must report no new high-severity security alert or error.
+- All review conversations must be resolved.
 - Feature branches are squash-merged into `dev`.
+
+Be patient and be civil. Reviewers are volunteers.
 
 ## Releases and promotion
 
@@ -245,4 +251,39 @@ Rules:
 - If one store fails, fix the cause (often an earlier version still in review) and use **Re-run
   failed jobs**. "Re-run all jobs" would submit again to the store that succeeded.
 
-Be patient and be civil. Reviewers are volunteers.
+### Store credentials
+
+The Release workflow reads these secrets from the `stores` environment (Settings → Environments),
+which only the `staging` and `main` branches can use:
+
+| Secret | Where it comes from |
+| --- | --- |
+| `CHROME_EXTENSION_ID` | The 32 letters in the Chrome Web Store listing URL |
+| `CHROME_PUBLISHER_ID` | [Developer Dashboard](https://chrome.google.com/webstore/devconsole) URL or settings |
+| `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` | `client_email` in the service account's JSON key |
+| `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` | `private_key` in the same file |
+| `FIREFOX_JWT_ISSUER`, `FIREFOX_JWT_SECRET` | [Add-ons API key page](https://addons.mozilla.org/en-US/developers/addon/api/key/) |
+
+The Chrome service account lives in Google Cloud. Its email must also be added in the Developer
+Dashboard, which accepts one service account per publisher.
+
+To replace the Chrome key, create a new JSON key for the same service account, save it outside the
+repository, and run:
+
+```bash
+KEY=/path/to/key.json   # in fish: set KEY /path/to/key.json
+jq -r .private_key "$KEY" | gh secret set CHROME_SERVICE_ACCOUNT_PRIVATE_KEY --env stores -R anon-legion/ai-shield
+rm "$KEY"
+```
+
+Use `jq -r` rather than copying the value: the key needs real line breaks, and the file has `\n`.
+
+For Firefox, generate new credentials and set both secrets. `gh` asks for each value:
+
+```bash
+gh secret set FIREFOX_JWT_ISSUER --env stores -R anon-legion/ai-shield
+gh secret set FIREFOX_JWT_SECRET --env stores -R anon-legion/ai-shield
+```
+
+The dry run on the next promotion to `staging` tests the new credentials. Delete the old Google
+key once it passes. **If a key may have leaked, revoke it first** and replace it afterwards.

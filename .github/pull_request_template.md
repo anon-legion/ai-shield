@@ -21,7 +21,7 @@ feat / fix / chore / docs / refactor / test / ci
 - [ ] `mise run test` passes (new behaviour has tests)
 - [ ] `mise run build` passes
 - [ ] `mise run audit` and `mise run fallow` pass
-- [ ] No generated files committed (`.wxt/`, `.output/`, `public/icon/`)
+- [ ] No generated files committed (`.wxt/`, `.output/`)
 
 ## Promotion PRs only
 
