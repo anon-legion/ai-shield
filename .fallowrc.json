@@ -4,5 +4,5 @@
 		"wxt.config.ts",
 		"tests/**/*.test.ts"
 	],
-	"ignoreDependencies": ["@tsconfig/svelte", "addons-linter", "tslib"]
+	"ignoreDependencies": ["addons-linter"]
 }

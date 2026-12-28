@@ -1,61 +1,40 @@
 import type { ProxyServiceKey } from '@webext-core/proxy-service';
-import type { IRedaction, ULID } from '../../models/redaction';
+import type { IRedaction } from '../../models/redaction';
 import type { ExtensionDb } from '../data/database';
 
 interface IRedactionService {
-	add(redaction: IRedaction): Promise<IRedaction | null>;
 	addMany(redactions: IRedaction[]): Promise<IRedaction[]>;
 	getAll(): Promise<IRedaction[]>;
 	getManyByAlias(aliases: string[]): Promise<IRedaction[]>;
-	getManyByTarget(targets: string[]): Promise<IRedaction[]>;
-	getById(id: ULID): Promise<IRedaction | null>;
 	getByAlias(alias: string): Promise<IRedaction | null>;
-	getByTarget(target: string): Promise<IRedaction | null>;
-	update(redaction: IRedaction): Promise<IRedaction | null>;
-	deleteById(id: ULID): Promise<boolean>;
+}
+
+// db errors are logged and swallowed: callers get the fallback
+async function safe<T>(fallback: T, run: () => Promise<T>): Promise<T> {
+	try {
+		return await run();
+	} catch (err) {
+		console.error(err);
+
+		return fallback;
+	}
 }
 
 function createRedactionService(_db: Promise<ExtensionDb>): IRedactionService {
 	return {
-		async add(redaction: IRedaction) {
-			try {
+		addMany: (redactions) =>
+			safe([], async () => {
 				const db = await _db;
-				const result = await db.add('redactions', redaction);
 
-				return result ? redaction : null;
-			} catch (err) {
-				console.error(err);
-
-				return null;
-			}
-		},
-		async addMany(redactions: IRedaction[]) {
-			try {
-				const db = await _db;
-				const results = await Promise.all(
-					redactions.map(async (redaction) => db.add('redactions', redaction)),
+				await Promise.all(
+					redactions.map((redaction) => db.add('redactions', redaction)),
 				);
 
-				return results.length > 0 ? redactions : [];
-			} catch (err) {
-				console.error(err);
-
-				return [];
-			}
-		},
-		async getAll() {
-			try {
-				const db = await _db;
-
-				return await db.getAll('redactions');
-			} catch (err) {
-				console.error(err);
-
-				return [];
-			}
-		},
-		async getManyByAlias(aliases: string[]) {
-			try {
+				return redactions;
+			}),
+		getAll: () => safe([], async () => (await _db).getAll('redactions')),
+		getManyByAlias: (aliases) =>
+			safe([], async () => {
 				const db = await _db;
 
 				const results = await Promise.all(
@@ -65,96 +44,14 @@ function createRedactionService(_db: Promise<ExtensionDb>): IRedactionService {
 				);
 
 				return results.filter((redaction) => redaction !== undefined);
-			} catch (err) {
-				console.error(err);
-
-				return [];
-			}
-		},
-		async getManyByTarget(targets: string[]) {
-			try {
-				const db = await _db;
-
-				const results = await Promise.all(
-					[...new Set(targets)].map((target) =>
-						db.getFromIndex('redactions', 'by-target', target),
-					),
-				);
-
-				return results.filter((redaction) => redaction !== undefined);
-			} catch (err) {
-				console.error(err);
-
-				return [];
-			}
-		},
-		async getById(id: ULID) {
-			try {
-				const db = await _db;
-
-				return (await db.get('redactions', id)) || null;
-			} catch (err) {
-				console.error(err);
-
-				return null;
-			}
-		},
-		async getByAlias(alias: string) {
-			try {
-				const db = await _db;
-
-				return (await db.getFromIndex('redactions', 'by-alias', alias)) || null;
-			} catch (err) {
-				console.error(err);
-
-				return null;
-			}
-		},
-		async getByTarget(target: string) {
-			try {
-				const db = await _db;
-
-				return (
-					(await db.getFromIndex('redactions', 'by-target', target)) || null
-				);
-			} catch (err) {
-				console.error(err);
-
-				return null;
-			}
-		},
-		async update(redaction: IRedaction) {
-			try {
-				const db = await _db;
-				// db.put() performs an upsert operation
-				const result = await db.put('redactions', redaction);
-
-				return result ? redaction : null;
-			} catch (err) {
-				console.error(err);
-
-				return null;
-			}
-		},
-		async deleteById(id: ULID) {
-			try {
-				const db = await _db;
-				const target = await db.get('redactions', id);
-
-				if (!target) {
-					throw new Error(`Redaction with id: ${id} does not exist.`);
-				}
-
-				// db.delete() considers the operations successful even if no record was dceleted
-				await db.delete('redactions', id);
-
-				return true;
-			} catch (err) {
-				console.error(err);
-
-				return false;
-			}
-		},
+			}),
+		getByAlias: (alias) =>
+			safe(
+				null,
+				async () =>
+					(await (await _db).getFromIndex('redactions', 'by-alias', alias)) ||
+					null,
+			),
 	};
 }
 

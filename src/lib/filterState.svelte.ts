@@ -33,19 +33,11 @@ class FilterState {
 		this.state = deserializeFilterList(incoming);
 	};
 
-	async #persist(): Promise<void> {
-		await this.#store.setValue(serializeFilterList(this.state));
-	}
-
-	async addFilter(filter: IFilter): Promise<boolean> {
+	async #commit(state: IFilter[]): Promise<boolean> {
 		try {
-			const state = [...this.state];
-
-			state.push(filter);
-
 			this.state = state;
 
-			await this.#persist();
+			await this.#store.setValue(serializeFilterList(this.state));
 
 			return true;
 		} catch (err) {
@@ -55,60 +47,28 @@ class FilterState {
 		}
 	}
 
-	async removeFilter(index: number): Promise<boolean> {
-		try {
-			const state = this.state.filter((_, i) => i !== index);
+	addFilter(filter: IFilter): Promise<boolean> {
+		return this.#commit([...this.state, filter]);
+	}
 
-			this.state = state;
-
-			await this.#persist();
-
-			return true;
-		} catch (err) {
-			console.error(err);
-
-			return false;
-		}
+	removeFilter(index: number): Promise<boolean> {
+		return this.#commit(this.state.filter((_, i) => i !== index));
 	}
 
 	async updateFilter(index: number, filter: IFilter): Promise<boolean> {
-		try {
-			const state = [...this.state];
+		if (!this.state[index]) return false;
 
-			if (!state[index]) return false;
-
-			state[index] = filter;
-
-			this.state = state;
-
-			await this.#persist();
-
-			return true;
-		} catch (err) {
-			console.error(err);
-
-			return false;
-		}
+		return this.#commit(this.state.with(index, filter));
 	}
 
 	async toggleFilter(index: number): Promise<boolean> {
-		try {
-			const state = [...this.state];
-			const target = state[index];
+		const target = this.state[index];
 
-			if (!target) return false;
+		if (!target) return false;
 
-			target.isEnabled = !target.isEnabled;
+		target.isEnabled = !target.isEnabled;
 
-			this.state = state;
-
-			await this.#persist();
-
-			return true;
-		} catch (err) {
-			console.error(err);
-			return false;
-		}
+		return this.#commit([...this.state]);
 	}
 }
 
