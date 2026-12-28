@@ -32,6 +32,7 @@ jobs:
         with:
           name: extension
           path: .output/*.zip
+          include-hidden-files: true # .output starts with a dot
           if-no-files-found: error
 
   # One job per store: if one fails, "Re-run failed jobs" does not submit the
