@@ -1,0 +1,57 @@
+# Runtime pins. Bump by hand (Dependabot has no mise support), then run
+# `mise lock` and update the versions in README.md, "Build from source".
+# mise itself is pinned by `version:` in .github/workflows.
+[tools]
+bun = "1.5.0"
+node = "26.15.1" # wxt, svelte-check and addons-linter run on node
+
+# CI runs these same tasks (.github/workflows/ci.yml).
+[tasks.install]
+description = "Install dependencies from bun.lock and generate .wxt/"
+run = "bun install --frozen-lockfile"
+
+[tasks.lint]
+description = "Lint, format and import order check (what CI enforces)"
+run = "bun run biome ci ."
+
+[tasks.fmt]
+description = "Auto-fix lint issues and format"
+run = "bun run biome check --write ."
+
+[tasks.typecheck]
+description = "svelte-check"
+run = "bun run check"
+
+[tasks.test]
+description = "Unit tests"
+run = "bun test"
+
+[tasks.build]
+description = "Production build for both browsers, plus Mozilla's add-on linter"
+run = [
+  "bun run build",
+  "bun run build:firefox",
+  "bun run addons-linter .output/firefox-mv2",
+]
+
+[tasks.audit]
+description = "Known vulnerabilities in dependencies, high and critical"
+# Ignored: no fixed version fits the ranges of wxt (linkedom) and addons-linter
+# (cheerio). All three are slow-parse bugs on hostile HTML, and these tools only
+# parse this repo's own HTML at build time. Remove once the parents update.
+#   GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr  domutils <=4.0.2
+#   GHSA-wp8c-jm64-5g84                       parse5 <8.1.1
+run = """
+bun audit --audit-level=high \
+  --ignore=GHSA-42h4-gpjh-8xhf \
+  --ignore=GHSA-67qx-9g9r-35qr \
+  --ignore=GHSA-wp8c-jm64-5g84
+"""
+
+[tasks.fallow]
+description = "Dead code, complexity and duplication in files changed since dev"
+run = "bun run fallow audit --base dev --fail-on-issues"
+
+[tasks.package]
+description = "Store zips for both browsers, in .output/"
+run = ["bun run zip", "bun run zip:firefox"]

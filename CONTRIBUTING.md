@@ -20,26 +20,29 @@ do not have the right to relicense, and do not add dependencies under GPL-incomp
    git remote add upstream git@github.com:anon-legion/ai-shield.git
    ```
 
-3. Install dependencies (this project uses **Bun**, not npm):
+3. Install [mise](https://mise.jdx.dev/getting-started.html), then the toolchain and
+   dependencies. mise provides the Bun and Node versions pinned in `mise.toml`:
 
    ```bash
-   bun install
+   mise install
+   mise run install
    ```
 
-   The `postinstall` script runs `wxt prepare`, which generates `.wxt/`. Nothing typechecks
-   without it.
+   This uses **Bun**, not npm. The `postinstall` script runs `wxt prepare`, which generates
+   `.wxt/`. Nothing typechecks without it.
 
 ## Branch model
 
 | Branch | Purpose |
 | --- | --- |
-| `main` | Released code. Maintainers only. |
 | `dev` | Integration branch. **The only branch contributors open PRs against.** |
+| `staging` | Release candidate under user acceptance testing (UAT). Maintainers only. |
+| `main` | Released code. A merge here submits to the stores. Maintainers only. |
 | `<type>/<name>` | Your work. |
 
-`main` and `dev` in your fork are **mirrors of upstream**. Never commit to them directly, and
-never open a PR against `main` — that branch is updated only by maintainers via a release PR
-from `dev`.
+These branches in your fork are **mirrors of upstream**. Never commit to them directly, and never
+open a PR against `staging` or `main` — those are updated only by promotion (see
+[Releases and promotion](#releases-and-promotion)).
 
 ## Staying in sync
 
@@ -62,8 +65,6 @@ git switch dev
 git reset --hard upstream/dev
 ```
 
-Repeat the same steps for `main` when you need it current.
-
 ## Branch naming
 
 Branches are named `<type>/<short-kebab-name>`:
@@ -76,6 +77,7 @@ Branches are named `<type>/<short-kebab-name>`:
 | `docs` | Documentation only |
 | `refactor` | Behaviour-preserving restructuring |
 | `test` | Tests only |
+| `ci` | GitHub Actions and other CI configuration |
 
 Examples: `feat/filter-whitelist`, `fix/redaction-collision`, `chore/update-deps`.
 
@@ -96,7 +98,8 @@ agent/test/update-unit-tests
    git switch -c feat/my-change
    ```
 
-2. **Do the work.** Commit in logical units with clear messages.
+2. **Do the work.** `bun run dev` (Chrome) or `bun run dev:firefox` opens a browser with the
+   extension loaded and reloads it as you edit. Commit in logical units with clear messages.
 
 3. **Update your local `dev`, then rebase onto it.** Always rebase onto your local `dev`, not
    onto `upstream/dev` directly — which is why `dev` must be kept identical to upstream. If it
@@ -142,17 +145,43 @@ agent/test/update-unit-tests
 Run these in order, from the repository root:
 
 ```bash
-bunx biome check --write .              # lint + format + organize imports
-bun run check                           # typecheck (svelte-check, NOT tsc)
-bun run build                           # production build
-bunx fallow@2 audit --base dev          # dead code, complexity, duplication
+mise run fmt         # auto-fix lint issues, format, organize imports
+mise run lint        # what CI enforces: lint, format, import order
+mise run typecheck   # svelte-check, NOT tsc
+mise run test        # unit tests
+mise run build       # Chrome and Firefox builds, Mozilla's add-on linter
+mise run audit       # known vulnerabilities in dependencies
+mise run fallow      # dead code, complexity, duplication
 ```
 
-CI runs the same checks on every PR and will block a merge if any of them fail. If you changed
+CI runs the same tasks on every PR and will block a merge if any of them fail. If you changed
 entrypoints or `wxt.config.ts`, run `bunx wxt prepare` first.
 
-Never run `biome` with `--write` in CI, and do not hand-edit the generated `.wxt/`, `.output/`,
-or `public/icon/` directories.
+Do not hand-edit the generated `.wxt/` and `.output/` directories.
+
+## Code style
+
+[Biome](https://biomejs.dev) enforces the style in `biome.json`: its recommended rules plus the
+conventions of this codebase. `mise run lint` fails on any violation. The ones to know:
+
+- Tabs, single quotes, sorted imports.
+- Interfaces start with `I` (`IRedaction`); type aliases do not.
+- Files are `camelCase.ts`, Svelte components `PascalCase.svelte`.
+- Named exports only. WXT entrypoints and config files are the exception.
+- `as const` objects, not `enum`. No `!` assertions, nested ternaries or barrel files.
+- `console.error` is allowed, other `console` calls are not.
+
+Set up Biome in your editor and format on save, see
+[Recommended IDE Setup](README.md#recommended-ide-setup) for VS Code and Neovim.
+
+## Dependencies
+
+- `bun install` ignores npm versions younger than 7 days (`bunfig.toml`) and runs no dependency
+  install scripts (`trustedDependencies` in `package.json`). Do not loosen either without saying
+  why in the PR.
+- If `mise run audit` fails, try `bun audit fix`. If no compatible fix exists and the problem does
+  not affect us, ignore that one advisory in `mise.toml` with the reason next to it.
+- Pin GitHub Actions to a full commit SHA with the version in a comment.
 
 ## AI-assisted contributions
 
@@ -189,9 +218,72 @@ Project-specific rules that agents themselves must follow are in [AGENTS.md](AGE
 
 ## Review and merge
 
-- At least one maintainer approval is required.
-- CI must be green.
+- A maintainer reviews and merges every PR. GitHub does not require a formal approval, because the
+  project has one maintainer and nobody can approve their own PR.
+- CI must be green, and CodeQL must report no new high-severity security alert or error.
+- All review conversations must be resolved.
 - Feature branches are squash-merged into `dev`.
-- Promotion from `dev` to `main` is done by maintainers via a release PR.
 
 Be patient and be civil. Reviewers are volunteers.
+
+## Releases and promotion
+
+```text
+dev ──PR──▶ staging (UAT) ──PR──▶ main (submitted to the stores)
+```
+
+Maintainers only:
+
+1. **Bump `version` in `package.json`** through a normal PR to `dev`. The stores reject a version
+   they have already seen, so CI blocks a promotion whose version is not higher than `main`'s.
+2. **`dev` → `staging`.** On merge, CI builds the store zips and checks the store credentials with
+   a dry run. Download the `extension` artifact from the Release workflow run and go through the
+   UAT checklist in the PR template, in both browsers.
+3. **`staging` → `main`,** once UAT passes. On merge, CI **submits to the Chrome Web Store and
+   Firefox Add-ons for public review**, then tags `v<version>` and creates a GitHub release.
+
+Rules:
+
+- Merge promotion PRs with **"Create a merge commit"**, never squash or rebase, so later
+  promotions do not conflict.
+- `staging` accepts PRs only from `dev`, and `main` only from `staging`. Fixes found in UAT go
+  through `dev` like any other change.
+- If one store fails, fix the cause (often an earlier version still in review) and use **Re-run
+  failed jobs**. "Re-run all jobs" would submit again to the store that succeeded.
+
+### Store credentials
+
+The Release workflow reads these secrets from the `stores` environment (Settings → Environments),
+which only the `staging` and `main` branches can use:
+
+| Secret | Where it comes from |
+| --- | --- |
+| `CHROME_EXTENSION_ID` | The 32 letters in the Chrome Web Store listing URL |
+| `CHROME_PUBLISHER_ID` | [Developer Dashboard](https://chrome.google.com/webstore/devconsole) URL or settings |
+| `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL` | `client_email` in the service account's JSON key |
+| `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` | `private_key` in the same file |
+| `FIREFOX_JWT_ISSUER`, `FIREFOX_JWT_SECRET` | [Add-ons API key page](https://addons.mozilla.org/en-US/developers/addon/api/key/) |
+
+The Chrome service account lives in Google Cloud. Its email must also be added in the Developer
+Dashboard, which accepts one service account per publisher.
+
+To replace the Chrome key, create a new JSON key for the same service account, save it outside the
+repository, and run:
+
+```bash
+KEY=/path/to/key.json   # in fish: set KEY /path/to/key.json
+jq -r .private_key "$KEY" | gh secret set CHROME_SERVICE_ACCOUNT_PRIVATE_KEY --env stores -R anon-legion/ai-shield
+rm "$KEY"
+```
+
+Use `jq -r` rather than copying the value: the key needs real line breaks, and the file has `\n`.
+
+For Firefox, generate new credentials and set both secrets. `gh` asks for each value:
+
+```bash
+gh secret set FIREFOX_JWT_ISSUER --env stores -R anon-legion/ai-shield
+gh secret set FIREFOX_JWT_SECRET --env stores -R anon-legion/ai-shield
+```
+
+The dry run on the next promotion to `staging` tests the new credentials. Delete the old Google
+key once it passes. **If a key may have leaked, revoke it first** and replace it afterwards.

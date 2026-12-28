@@ -213,7 +213,7 @@ describe('splitRedactions', () => {
 				(placeholder) => placeholder.alias === span.alias,
 			);
 
-			expect(span.alias).toBe(placeholders[index].alias);
+			expect(span.alias).toBe(placeholders[index]?.alias);
 			expect(sameAlias[span.nth ?? -1]).toBe(placeholders[index]);
 		});
 	});

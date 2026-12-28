@@ -1,0 +1,5 @@
+[install]
+# Ignore npm versions younger than 7 days: most hijacked releases are caught and
+# pulled within that window. Versions already in bun.lock are not affected.
+# Urgent security fix? Add the package to minimumReleaseAgeExcludes.
+minimumReleaseAge = 604800
