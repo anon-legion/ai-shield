@@ -251,6 +251,25 @@ Rules:
 - If one store fails, fix the cause (often an earlier version still in review) and use **Re-run
   failed jobs**. "Re-run all jobs" would submit again to the store that succeeded.
 
+### Promotion PR title and merge commit
+
+GitHub fills in the merge commit message from the PR title and adds the PR number:
+
+| Promotion | PR title | Merge commit message |
+| --- | --- | --- |
+| `dev` → `staging` | `release: v<version> to staging` | `release: v<version> to staging (#<PR>)` |
+| `staging` → `main` | `release: v<version>` | `release: v<version> (#<PR>)` |
+
+GitHub leaves the extended description empty. Write one sentence on what the release is, then list
+the PRs in it:
+
+```text
+Build, release and docs update. No user-facing behaviour changes intended.
+
+- ci: add checks, staging promotion and automatic store release (#11)
+- docs: audit fixes (#16)
+```
+
 ### Store credentials
 
 The Release workflow reads these secrets from the `stores` environment (Settings → Environments),
