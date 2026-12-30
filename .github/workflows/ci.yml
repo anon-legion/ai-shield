@@ -2,38 +2,86 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [dev, staging, main]
   push:
     branches: [dev]
+  # Dependabot has no security updates for Bun, so this is what notices a new
+  # advisory against an unchanged bun.lock.
+  schedule:
+    - cron: "17 3 * * 1"
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # One check per task, each the same `mise run <task>` developers run locally.
+  # The names are required checks in the repository rulesets.
   check:
+    name: ${{ matrix.task }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, typecheck, test, build, audit]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # fallow diffs changed files against the base branch, so it needs real history.
-          fetch-depth: 0
-
-      - uses: oven-sh/setup-bun@v2
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          bun-version: latest
+          version: 2026.12.13
+      - run: mise run install
+      - run: mise run ${{ matrix.task }}
 
-      # postinstall runs `wxt prepare`, which generates .wxt/ — `bun run check` fails without it.
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+  fallow:
+    if: github.base_ref == 'dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # fallow diffs against dev, so it needs real history
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.13
+      - run: mise run install
+      - run: git branch dev origin/dev
+      - run: mise run fallow
 
-      - name: Lint and format
-        run: bunx biome ci .
+  # dev -> staging -> main, always with a version the stores have not seen.
+  promotion:
+    if: github.base_ref == 'staging' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: git fetch --depth=1 origin main
+      - name: Check source branch and version
+        env:
+          HEAD: ${{ github.event.pull_request.head.label }} # owner:branch
+          BASE: ${{ github.base_ref }}
+        run: |
+          case "$BASE" in
+            staging) source=dev ;;
+            main) source=staging ;;
+          esac
+          if [ "$HEAD" != "$GITHUB_REPOSITORY_OWNER:$source" ]; then
+            echo "::error::$BASE only accepts PRs from $source, not $HEAD"
+            exit 1
+          fi
 
-      - name: Typecheck
-        run: bun run check
-
-      - name: Build
-        run: bun run build
-
-      - name: Audit changed files
-        run: bunx fallow@2 audit --base origin/${{ github.base_ref || 'dev' }} --fail-on-issues
+          new=$(jq -r .version package.json)
+          released=$(git show FETCH_HEAD:package.json | jq -r .version)
+          highest=$(printf '%s\n' "$released" "$new" | sort -V | tail -n 1)
+          if [ "$new" = "$released" ] || [ "$highest" != "$new" ]; then
+            echo "::error::version $new must be higher than $released on main; bump package.json on dev"
+            exit 1
+          fi

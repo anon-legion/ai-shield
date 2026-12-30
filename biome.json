@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.5.0/schema.json",
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"vcs": {
 		"enabled": true,
 		"clientKind": "git",
@@ -15,9 +15,78 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"complexity": {
+				"noExcessiveCognitiveComplexity": "error"
+			},
+			"performance": {
+				"noBarrelFile": "error"
+			},
+			"style": {
+				"noDefaultExport": "error",
+				"noEnum": "error",
+				"noNestedTernary": "error",
+				"noNonNullAssertion": "error",
+				"noParameterAssign": "error",
+				"useConsistentArrayType": "error",
+				"useConsistentTypeDefinitions": "error",
+				"useExportType": "error",
+				"useFilenamingConvention": {
+					"level": "error",
+					"options": { "filenameCases": ["camelCase", "PascalCase"] }
+				},
+				"useImportType": "error",
+				"useNamingConvention": {
+					"level": "error",
+					"options": {
+						"strictCase": false,
+						"conventions": [
+							{
+								"selector": { "kind": "interface" },
+								"match": "I([A-Z].*)",
+								"formats": ["PascalCase"]
+							},
+							{
+								"selector": { "kind": "objectLiteralProperty" },
+								"formats": ["camelCase", "PascalCase"]
+							},
+							{
+								"selector": { "kind": "typeAlias" },
+								"formats": ["PascalCase", "CONSTANT_CASE"]
+							}
+						]
+					}
+				},
+				"useTemplate": "error"
+			},
+			"suspicious": {
+				"noConsole": {
+					"level": "error",
+					"options": { "allow": ["error"] }
+				}
+			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["src/entrypoints/**", "wxt.config.ts"],
+			"linter": {
+				"rules": { "style": { "noDefaultExport": "off" } }
+			}
+		},
+		{
+			"includes": ["wxt.config.ts"],
+			"linter": {
+				"rules": { "style": { "useNamingConvention": "off" } }
+			}
+		},
+		{
+			"includes": ["wxt-env.d.ts"],
+			"linter": {
+				"rules": { "style": { "useFilenamingConvention": "off" } }
+			}
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "single"
